@@ -34,6 +34,18 @@ javac -d out src/biblioteca/*.java
 java -cp out biblioteca.Main
 ```
 
+## Documentazione Javadoc
+
+Il codice è documentato con commenti Javadoc su classi e metodi pubblici.
+Per generare la documentazione HTML in `docs/`:
+
+```bash
+javadoc -d docs -encoding UTF-8 -charset UTF-8 -docencoding UTF-8 -author -version src/biblioteca/*.java
+```
+
+Apri poi `docs/index.html` nel browser. La cartella `docs/` non è versionata
+(va rigenerata quando serve, come `out/`).
+
 ## Funzionalità
 
 1. Inserire un nuovo libro (isbn, titolo, autore)

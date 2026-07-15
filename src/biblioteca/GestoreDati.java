@@ -20,10 +20,19 @@ public class GestoreDati {
     private static final String SEPARATORE = ";";
     private final Path file;
 
+    /**
+     * @param file percorso del file di testo usato come database dei libri
+     */
     public GestoreDati(Path file) {
         this.file = file;
     }
 
+    /**
+     * Carica tutti i libri dal file dati.
+     *
+     * @return la lista dei libri letti, vuota se il file non esiste ancora
+     * @throws UncheckedIOException se la lettura del file fallisce
+     */
     public List<Libro> caricaLibri() {
         try {
             if (!Files.exists(file)) {
@@ -43,6 +52,12 @@ public class GestoreDati {
         }
     }
 
+    /**
+     * Sovrascrive il file dati con l'intera lista di libri passata.
+     *
+     * @param libri lista completa dei libri da persistere
+     * @throws UncheckedIOException se la scrittura del file fallisce
+     */
     public void salvaLibri(List<Libro> libri) {
         try {
             List<String> righe = libri.stream()

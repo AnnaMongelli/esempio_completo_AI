@@ -13,6 +13,12 @@ public class Main {
     private static final Path CARTELLA_DATI = Path.of("data");
     private static final int TENTATIVI_LOGIN_MASSIMI = 3;
 
+    /**
+     * Avvia l'applicazione: richiede il login del bibliotecario e, se
+     * riuscito, mostra il menu delle operazioni sulla biblioteca.
+     *
+     * @param args non utilizzati
+     */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         creaCartellaDatiSeNecessario();

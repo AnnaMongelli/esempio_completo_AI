@@ -22,6 +22,13 @@ public class Autenticazione {
 
     private final Path file;
 
+    /**
+     * Crea il gestore delle credenziali. Se il file indicato non esiste
+     * viene creato automaticamente con l'utente bibliotecario di default
+     * (username {@code admin}, password {@code admin123}).
+     *
+     * @param file percorso del file di testo usato come database delle credenziali
+     */
     public Autenticazione(Path file) {
         this.file = file;
         creaUtenteDefaultSeNecessario();
@@ -39,6 +46,16 @@ public class Autenticazione {
         }
     }
 
+    /**
+     * Verifica se username e password corrispondono a una credenziale salvata.
+     * La password viene confrontata tramite il suo hash SHA-256, senza mai
+     * essere salvata o letta in chiaro.
+     *
+     * @param username nome utente inserito
+     * @param password password in chiaro inserita
+     * @return {@code true} se le credenziali sono valide
+     * @throws UncheckedIOException se la lettura del file fallisce
+     */
     public boolean verificaCredenziali(String username, String password) {
         try {
             List<String> righe = Files.readAllLines(file, StandardCharsets.UTF_8);
