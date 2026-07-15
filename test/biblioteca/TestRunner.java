@@ -13,7 +13,8 @@ public class TestRunner {
             LibroTest.class,
             GestoreDatiTest.class,
             AutenticazioneTest.class,
-            BibliotecaTest.class
+            BibliotecaTest.class,
+            BibliotecaMockTest.class
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

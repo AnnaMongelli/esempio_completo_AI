@@ -1,14 +1,23 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(javac *)",
+      "Bash(java *)",
+      "Bash(printf *)",
+      "Bash(rm -rf out*)",
+      "Bash(rm -rf data*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
         "matcher": "Bash",
         "hooks": [
           {
-            "type": "agent",
+            "type": "command",
             "if": "Bash(git commit *)",
-            "prompt": "Stai per essere eseguito un comando `git commit` nel progetto Gestione Biblioteca (Java 17, nessun framework esterno). Prima di autorizzarlo, leggi ed esegui esattamente la procedura di verifica descritta nel file .claude/agents/biblioteca-qa.md di questo repository: (1) verifica che src/biblioteca/*.java compili senza errori; (2) compila insieme sorgenti e test (src/biblioteca/*.java e test/biblioteca/*.java) ed esegui `java -cp <output> biblioteca.TestRunner`, richiedendo 0 test falliti; (3) simula il flusso console end-to-end di Main (login, inserimento libro, ricerca, prestito, restituzione) tramite input pipe, verificando i messaggi di esito attesi. Al termine rimuovi gli artefatti generati (out/, out-test/, data/). Se una fase fallisce, blocca il commit spiegando chiaramente cosa non va; se tutte le fasi sono OK, consenti il commit. Comando in arrivo: $ARGUMENTS",
-            "timeout": 180,
+            "command": "bash .claude/hooks/verifica-biblioteca-qa.sh",
+            "timeout": 120,
             "statusMessage": "Verifica biblioteca-qa in corso prima del commit..."
           }
         ]
