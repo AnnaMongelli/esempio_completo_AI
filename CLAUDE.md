@@ -34,6 +34,15 @@ ogni `git commit` in questa repo, l'hook legge le istruzioni dell'agent e
 blocca il commit se compilazione, test o simulazione falliscono. Dipende
 dall'esistenza di `test/biblioteca/` (TestRunner incluso): se quella
 cartella non è ancora presente sul branch, l'hook fallirà.
+Test (compilazione congiunta di sorgenti e test, poi esecuzione del runner):
+```bash
+javac -d out-test src/biblioteca/*.java test/biblioteca/*.java
+java -cp out-test biblioteca.TestRunner
+```
+
+Non ci sono linter configurati in questo progetto. I test non usano un
+framework esterno (niente JUnit): sono classi in puro Java con metodi
+`test*` scoperti via reflection da `TestRunner` (vedi `test/biblioteca/`).
 
 ## Struttura cartelle
 
@@ -48,6 +57,12 @@ data/                creata a runtime (non versionata), contiene i "database":
   utenti.db             credenziali bibliotecario (username;hashSHA256Password)
   libri.db              libri (isbn;titolo;autore;disponibile;prestatoA;dataPrestito)
 out/                  output di compilazione (non versionato)
+test/biblioteca/     test unitari, stessa struttura del package sotto test
+  Asserzioni.java       asserzioni minimali (assertEquals/assertTrue/...)
+  TestSupport.java       utilità comune (file/cartelle temporanee)
+  TestRunner.java         scopre ed esegue i metodi `test*` via reflection
+  *Test.java              una classe di test per ciascuna classe di dominio
+out-test/            output di compilazione di sorgenti+test (non versionato)
 README.md            istruzioni utente (compilazione, esecuzione, credenziali default)
 ```
 
@@ -75,3 +90,4 @@ classe è concreta e istanziata direttamente da `Main`.
 - Non salvare mai password in chiaro: qualsiasi nuova credenziale deve passare per hashing (SHA-256 o superiore) come già fatto in `Autenticazione`.
 - Mantenere il numero di classi minimo: nuove funzionalità vanno aggiunte alle classi esistenti (`Biblioteca` per la logica, `GestoreDati` per la persistenza libri) a meno che non rappresentino un concetto di dominio realmente nuovo.
 - L'ISBN resta l'identificatore univoco dei libri: non aggiungere un id numerico parallelo.
+- Nuovi test vanno scritti in `test/biblioteca/` seguendo lo stesso stile (metodi `test*`, asserzioni tramite `Asserzioni`, nessun JUnit/framework esterno) e registrati nell'array `CLASSI_DI_TEST` di `TestRunner`.
