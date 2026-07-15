@@ -22,6 +22,18 @@ Esecuzione:
 java -cp out biblioteca.Main
 ```
 
+Non ci sono linter configurati in questo progetto.
+
+## Verifica automatica pre-commit
+
+`.claude/agents/biblioteca-qa.md` definisce un subagent che compila il
+progetto, esegue la suite di test in `test/biblioteca/` e simula il flusso
+console end-to-end. `.claude/settings.json` lo richiama tramite un hook
+`PreToolUse` su `Bash` filtrato con `if: "Bash(git commit *)"`: prima di
+ogni `git commit` in questa repo, l'hook legge le istruzioni dell'agent e
+blocca il commit se compilazione, test o simulazione falliscono. Dipende
+dall'esistenza di `test/biblioteca/` (TestRunner incluso): se quella
+cartella non è ancora presente sul branch, l'hook fallirà.
 Test (compilazione congiunta di sorgenti e test, poi esecuzione del runner):
 ```bash
 javac -d out-test src/biblioteca/*.java test/biblioteca/*.java
