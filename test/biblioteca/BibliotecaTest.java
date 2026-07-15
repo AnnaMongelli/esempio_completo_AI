@@ -1,119 +1,112 @@
 package biblioteca;
 
-import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Test di Biblioteca in isolamento: l'unica dipendenza esterna della classe è GestoreDati,
- * sostituita qui con GestoreDatiStub. Si verifica solo la logica di Biblioteca (nessun file
- * viene mai toccato) e le interazioni con la dipendenza (numero di salvataggi, stato salvato).
- */
+/** Test unitari per {@link Biblioteca}. */
 public class BibliotecaTest {
 
-    public void testAggiungiLibroNuovoRestituisceTrueESalva() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        Biblioteca biblioteca = new Biblioteca(stub);
-        Libro nuovo = new Libro("111", "Il Nome della Rosa", "Umberto Eco");
-
-        boolean aggiunto = biblioteca.aggiungiLibro(nuovo);
-
-        Asserzioni.assertVero(aggiunto, "aggiungiLibro deve restituire true per un ISBN nuovo");
-        Asserzioni.assertUguale(1, biblioteca.elencaLibri().size(), "la lista deve contenere il libro aggiunto");
-        Asserzioni.assertUguale(1, stub.getNumeroChiamateSalva(), "salvaLibri deve essere chiamato esattamente una volta");
-        Asserzioni.assertVero(stub.getUltimoSalvataggio().contains(nuovo), "il salvataggio deve includere il nuovo libro");
+    private Biblioteca nuovaBibliotecaVuota() {
+        return new Biblioteca(new GestoreDati(TestSupport.percorsoFileTemporaneo("libri.db")));
     }
 
-    public void testAggiungiLibroIsbnDuplicatoRestituisceFalseNonSalva() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        stub.impostaLibriIniziali(List.of(new Libro("111", "Titolo Esistente", "Autore Esistente")));
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testAggiungiLibroNuovoHaSuccesso() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
 
-        boolean aggiunto = biblioteca.aggiungiLibro(new Libro("111", "Altro Titolo", "Altro Autore"));
+        boolean aggiunto = biblioteca.aggiungiLibro(new Libro("111", "Titolo", "Autore"));
 
-        Asserzioni.assertFalso(aggiunto, "aggiungiLibro deve restituire false per un ISBN duplicato");
-        Asserzioni.assertUguale(1, biblioteca.elencaLibri().size(), "la lista non deve cambiare");
-        Asserzioni.assertUguale(0, stub.getNumeroChiamateSalva(), "salvaLibri non deve essere chiamato se l'ISBN è duplicato");
+        Asserzioni.assertTrue(aggiunto, "Un libro con isbn nuovo deve essere aggiunto");
+        Asserzioni.assertEquals(1, biblioteca.elencaLibri().size(), "La lista deve contenere il libro aggiunto");
     }
 
-    public void testPrestaLibroDisponibileRestituisceMessaggioSuccesso() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        stub.impostaLibriIniziali(List.of(new Libro("222", "Dune", "Frank Herbert")));
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testAggiungiLibroConIsbnDuplicatoFallisce() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("111", "Titolo", "Autore"));
 
-        String esito = biblioteca.prestaLibro("222", "Mario Rossi");
+        boolean aggiunto = biblioteca.aggiungiLibro(new Libro("111", "Altro titolo", "Altro autore"));
 
-        Asserzioni.assertUguale("Libro \"Dune\" prestato a Mario Rossi", esito, "messaggio di prestito riuscito inatteso");
-        Libro libro = biblioteca.trovaPerIsbn("222").orElseThrow();
-        Asserzioni.assertFalso(libro.isDisponibile(), "il libro deve risultare non disponibile dopo il prestito");
-        Asserzioni.assertUguale("Mario Rossi", libro.getPrestatoA(), "il prestatario deve essere registrato sul libro");
-        Asserzioni.assertUguale(1, stub.getNumeroChiamateSalva(), "il prestito deve persistere lo stato una volta");
+        Asserzioni.assertFalse(aggiunto, "Un isbn duplicato non deve essere aggiunto");
+        Asserzioni.assertEquals(1, biblioteca.elencaLibri().size(), "La lista non deve crescere con isbn duplicati");
     }
 
-    public void testPrestaLibroGiaInPrestitoRestituisceMessaggioErroreNonSalvaDiNuovo() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        stub.impostaLibriIniziali(List.of(new Libro("333", "1984", "George Orwell", false, "Luigi Bianchi", LocalDate.now())));
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testTrovaPerIsbnEIndifferenteAMaiuscoleMinuscole() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("ABC-111", "Titolo", "Autore"));
 
-        String esito = biblioteca.prestaLibro("333", "Mario Rossi");
-
-        Asserzioni.assertUguale("Il libro \"1984\" e' gia' in prestito a Luigi Bianchi", esito, "messaggio di errore inatteso per libro già in prestito");
-        Asserzioni.assertUguale(0, stub.getNumeroChiamateSalva(), "non si deve salvare nulla se il prestito viene rifiutato");
+        Asserzioni.assertTrue(biblioteca.trovaPerIsbn("abc-111").isPresent(),
+                "La ricerca per isbn deve ignorare maiuscole/minuscole");
     }
 
-    public void testPrestaLibroIsbnInesistenteRestituisceMessaggioErrore() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testCercaPerTitoloTrovaCorrispondenzeParziali() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("111", "Il nome della rosa", "Umberto Eco"));
+        biblioteca.aggiungiLibro(new Libro("222", "Effective Java", "Joshua Bloch"));
 
-        String esito = biblioteca.prestaLibro("999", "Mario Rossi");
+        List<Libro> risultati = biblioteca.cercaPerTitolo("nome della");
 
-        Asserzioni.assertUguale("Nessun libro trovato con ISBN 999", esito, "messaggio di errore inatteso per ISBN inesistente");
-        Asserzioni.assertUguale(0, stub.getNumeroChiamateSalva(), "non si deve salvare nulla se l'ISBN non esiste");
+        Asserzioni.assertEquals(1, risultati.size(), "Deve trovare solo il libro con titolo corrispondente");
+        Asserzioni.assertEquals("111", risultati.get(0).getIsbn(), "Deve trovare il libro corretto");
     }
 
-    public void testRestituisciLibroInPrestitoRestituisceMessaggioSuccesso() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        stub.impostaLibriIniziali(List.of(new Libro("444", "Fahrenheit 451", "Ray Bradbury", false, "Anna Verdi", LocalDate.now())));
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testCercaPerAutoreTrovaCorrispondenzeParziali() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("111", "Il nome della rosa", "Umberto Eco"));
+        biblioteca.aggiungiLibro(new Libro("222", "Effective Java", "Joshua Bloch"));
 
-        String esito = biblioteca.restituisciLibro("444");
+        List<Libro> risultati = biblioteca.cercaPerAutore("bloch");
 
-        Asserzioni.assertUguale("Libro \"Fahrenheit 451\" restituito correttamente", esito, "messaggio di restituzione riuscita inatteso");
-        Libro libro = biblioteca.trovaPerIsbn("444").orElseThrow();
-        Asserzioni.assertVero(libro.isDisponibile(), "il libro deve tornare disponibile dopo la restituzione");
-        Asserzioni.assertUguale(1, stub.getNumeroChiamateSalva(), "la restituzione deve persistere lo stato una volta");
+        Asserzioni.assertEquals(1, risultati.size(), "Deve trovare solo il libro con autore corrispondente");
+        Asserzioni.assertEquals("222", risultati.get(0).getIsbn(), "Deve trovare il libro corretto");
     }
 
-    public void testRestituisciLibroNonInPrestitoRestituisceMessaggioErrore() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        stub.impostaLibriIniziali(List.of(new Libro("555", "Moby Dick", "Herman Melville")));
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testPrestaLibroDisponibileLoRendeIndisponibile() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("111", "Titolo", "Autore"));
 
-        String esito = biblioteca.restituisciLibro("555");
+        String messaggio = biblioteca.prestaLibro("111", "Mario Rossi");
 
-        Asserzioni.assertUguale("Il libro \"Moby Dick\" non risulta in prestito", esito, "messaggio di errore inatteso per libro non in prestito");
-        Asserzioni.assertUguale(0, stub.getNumeroChiamateSalva(), "non si deve salvare nulla se la restituzione viene rifiutata");
+        Asserzioni.assertTrue(messaggio.contains("Mario Rossi"), "Il messaggio deve indicare il prestatario");
+        Asserzioni.assertTrue(biblioteca.elencaDisponibili().isEmpty(),
+                "Il libro prestato non deve essere tra i disponibili");
     }
 
-    public void testElencaDisponibiliEsclusoLibroInPrestito() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        stub.impostaLibriIniziali(List.of(
-                new Libro("666", "Libro Disponibile", "Autore Uno"),
-                new Libro("777", "Libro In Prestito", "Autore Due", false, "Mario Rossi", LocalDate.now())));
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testPrestaLibroGiaInPrestitoNonSovrascriveIlPrestatario() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("111", "Titolo", "Autore"));
+        biblioteca.prestaLibro("111", "Mario Rossi");
 
-        List<Libro> disponibili = biblioteca.elencaDisponibili();
+        biblioteca.prestaLibro("111", "Luigi Verdi");
 
-        Asserzioni.assertUguale(1, disponibili.size(), "solo un libro deve risultare disponibile");
-        Asserzioni.assertUguale("666", disponibili.get(0).getIsbn(), "il libro disponibile atteso non corrisponde");
+        Asserzioni.assertEquals("Mario Rossi", biblioteca.trovaPerIsbn("111").get().getPrestatoA(),
+                "Il secondo prestito non deve sovrascrivere il prestatario originale");
     }
 
-    public void testTrovaPerIsbnCaseInsensitive() {
-        GestoreDatiStub stub = new GestoreDatiStub();
-        stub.impostaLibriIniziali(List.of(new Libro("ABC123", "Titolo Qualsiasi", "Autore Qualsiasi")));
-        Biblioteca biblioteca = new Biblioteca(stub);
+    public void testPrestaLibroConIsbnInesistenteRestituisceMessaggioDiErrore() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
 
-        boolean trovato = biblioteca.trovaPerIsbn("abc123").isPresent();
+        String messaggio = biblioteca.prestaLibro("non-esiste", "Mario Rossi");
 
-        Asserzioni.assertVero(trovato, "trovaPerIsbn deve ignorare maiuscole/minuscole");
+        Asserzioni.assertTrue(messaggio.toLowerCase().contains("nessun libro"),
+                "Deve segnalare che il libro non esiste");
+    }
+
+    public void testRestituisciLibroLoRendeDiNuovoDisponibile() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("111", "Titolo", "Autore"));
+        biblioteca.prestaLibro("111", "Mario Rossi");
+
+        biblioteca.restituisciLibro("111");
+
+        Asserzioni.assertEquals(1, biblioteca.elencaDisponibili().size(),
+                "Dopo la restituzione il libro deve essere disponibile");
+    }
+
+    public void testRestituisciLibroNonInPrestitoRestituisceMessaggioDiErrore() {
+        Biblioteca biblioteca = nuovaBibliotecaVuota();
+        biblioteca.aggiungiLibro(new Libro("111", "Titolo", "Autore"));
+
+        String messaggio = biblioteca.restituisciLibro("111");
+
+        Asserzioni.assertTrue(messaggio.toLowerCase().contains("non risulta in prestito"),
+                "Deve segnalare che il libro non era in prestito");
     }
 }

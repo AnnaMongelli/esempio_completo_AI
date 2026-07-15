@@ -1,39 +1,34 @@
 package biblioteca;
 
+import java.util.Objects;
+
 /**
- * Asserzioni minimali per il TestRunner, senza dipendenze da framework esterni.
- * Ogni asserzione fallita lancia un AssertionError con un messaggio descrittivo.
+ * Asserzioni minimali per i test, senza dipendere da un framework esterno.
+ * Ogni asserzione fallita lancia un {@link AssertionError} con un messaggio
+ * descrittivo, che {@link TestRunner} intercetta e riporta come FAIL.
  */
 public final class Asserzioni {
 
     private Asserzioni() {
     }
 
-    public static void assertUguale(Object atteso, Object attuale, String messaggio) {
-        if (atteso == null ? attuale != null : !atteso.equals(attuale)) {
+    public static void assertEquals(Object atteso, Object attuale, String messaggio) {
+        if (!Objects.equals(atteso, attuale)) {
             throw new AssertionError(messaggio + " - atteso: <" + atteso + "> ma era: <" + attuale + ">");
         }
     }
 
-    public static void assertVero(boolean condizione, String messaggio) {
+    public static void assertTrue(boolean condizione, String messaggio) {
         if (!condizione) {
             throw new AssertionError(messaggio);
         }
     }
 
-    public static void assertFalso(boolean condizione, String messaggio) {
-        if (condizione) {
-            throw new AssertionError(messaggio);
-        }
+    public static void assertFalse(boolean condizione, String messaggio) {
+        assertTrue(!condizione, messaggio);
     }
 
-    public static void assertNonNullo(Object valore, String messaggio) {
-        if (valore == null) {
-            throw new AssertionError(messaggio);
-        }
-    }
-
-    public static void fallisci(String messaggio) {
-        throw new AssertionError(messaggio);
+    public static void assertNull(Object valore, String messaggio) {
+        assertTrue(valore == null, messaggio + " - valore non nullo: " + valore);
     }
 }
